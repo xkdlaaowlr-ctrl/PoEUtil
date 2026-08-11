@@ -134,6 +134,73 @@ else:
     chk("  🔴 보유량이 비어 있다", not cur.get("held"), cur.get("held"))
     chk("  환율은 들어 있다", len(cur.get("rates") or []) > 900, len(cur.get("rates") or []))
 
+
+# ══ 🔴🔴 **잠긴 DB 로 화면을 실제로 밟는다** (EV장 · 사용자가 릴리즈에서 잡았다) ══
+#
+# ⛔ 여기까지는 `SELECT COUNT(*)` 만 세고 있었다. 그래서 **`row_factory` 가 틀린 것을
+#    한 번도 못 봤다** — 평문 DB 에서는 `sqlite3.Row` 가 맞는 값이라 검사 서른다섯이
+#    다 통과하는데, 배포본은 `sqlcipher3` 연결이라 읽는 순간 터졌다.
+#
+#        TypeError: Row() argument 1 must be sqlite3.Cursor,
+#                   not sqlcipher3.dbapi2.Cursor
+#
+#    사용자가 릴리즈를 받아 켜 보고 알려 줬다 (「제작에서 typeError 뜨네」).
+#    **세는 것으로는 못이 안 된다 — 실제로 그리게 해야 한다.**
+print()
+print("── 🔴 잠긴 DB 로 화면을 밟아 본다 (EV장) ──")
+_locked = os.path.join(tmp, "locked.db")
+if not os.path.exists(_locked):
+    chk("잠근 사본이 있다", False, "앞 단계에서 못 만들었다")
+else:
+    shutil.copy2(_locked, os.path.join(tmp, "poe_items.db"))
+    for _m in list(sys.modules):
+        if _m.startswith("poe_"):
+            del sys.modules[_m]
+    import poe_convert_gui_v02 as G                                   # noqa: E402
+    import poe_db as PDB2                                             # noqa: E402
+    chk("🔴 잠긴 DB 인가 (안 그러면 이 단계가 헛돈다)", PDB2.is_locked())
+
+    app = G.App()
+    for _ in range(6):
+        app.update()
+    app.pick_tab("제작")
+    app.update()
+    app.cr_cls.set("갑옷")
+    app.craft_fill_attrs()
+    for _ in range(4):
+        app.update()
+
+    # 제작법을 **전부** 밟는다 — 수확에서 터졌었다
+    _modes = [getattr(G, n) for n in
+              ("AFFIX", "FOSSIL", "ESSENCE", "ELDRITCH", "VAAL", "BENCH",
+               "OIL", "BEAST", "HARVEST") if hasattr(G, n)]
+    _bad = []
+    for _m in _modes:
+        app.cr_gen.set(_m)
+        app.craft_mode()
+        for _ in range(4):
+            app.update()
+        _t = app.cr_count.cget("text")
+        if "읽지 못했" in _t or not app.craft.get_children():
+            _bad.append("%s → %s" % (_m, _t[:40]))
+    chk("🔴 제작법 %d갈래가 다 읽힌다" % len(_modes), not _bad, _bad[:3])
+
+    # 나머지 화면도 자료를 읽는다
+    for _tab, _n in (("유니크", "uq_count"), ("카드", "card_count"), ("스킬젬", "gem_count")):
+        app.pick_tab(_tab)
+        for _ in range(5):
+            app.update()
+        _w = getattr(app, _n, None)
+        _t = _w.cget("text") if _w is not None else ""
+        chk("  %s 탭이 읽힌다" % _tab, "읽지 못했" not in _t and "없습니다" not in _t,
+            _t[:46])
+    for _tab in ("시뮬레이터", "제작 순서"):
+        app.pick_tab(_tab)
+        for _ in range(5):
+            app.update()
+        chk("  %s 탭이 열린다" % _tab, True)
+    app.destroy()
+
 print("\n실패 %d개 %s" % (len(fail), fail or ""))
 shutil.rmtree(tmp, ignore_errors=True)
 sys.exit(1 if fail else 0)

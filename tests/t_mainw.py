@@ -295,9 +295,15 @@ def screen_texts(path):
             and n.value not in docs]
 
 
-_cli = [x.replace("\n", " ")[:70] for x in screen_texts("poe_convert_gui_v02.py")
-        if "클라이언트" in x]
-chk("🔴 화면 글에 「클라이언트」가 안 새었다", not _cli, _cli[:3])
+# 🔴 **낱말 하나로는 못이 안 됐다** (EU장) — 「클라이언트」만 보고 있었더니
+#    "card 표가 없습니다 — <빌더 이름> 으로 만드십시오" 같은 글 여덟이
+#    **화면에 그대로 뜨는데도** 검사가 통과하고 있었다. 표 이름도 스크립트
+#    이름도 쓰는 사람에게는 뜻이 없다. 안쪽 사정을 짚는 말은 다 막는다.
+INSIDE = ("클라이언트", "poe1_data", "build_", "_extract", "표가 없습니다")
+_cli = ["%s → %s" % (w, x.replace("\n", " ")[:64])
+        for x in screen_texts("poe_convert_gui_v02.py")
+        for w in INSIDE if w in x]
+chk("🔴 화면 글에 안쪽 사정이 안 새었다 (낱말 %d갈래)" % len(INSIDE), not _cli, _cli[:3])
 # ⚠ 「poewiki 자료입니다」는 남는다 — 그건 **우리가 아닌 곳**에서 온 값이라 밝혀야 한다
 _wiki = [x for x in screen_texts("poe_convert_gui_v02.py") if "poewiki" in x]
 chk("  다만 poewiki 출처 표시는 그대로 있다", len(_wiki) >= 2, len(_wiki))

@@ -11,8 +11,6 @@
     can()    이 방법을 지금 쓸 수 있나 → (True, "") | (False, 이유)
 
 전제조건의 **말**은 craftofexile 의 `poec_cmethods` 를 그대로 옮겼다 (분석 문서 2절).
-값은 **우리 클라이언트 자료**로 판정한다 — 저쪽은 `bgroup=|1|2|…` 같은 자기 번호를 쓰는데,
-우리는 클라이언트가 등급마다 들고 있는 깃발(`can_veiled`·`can_corrupt` …)이 있어 그쪽이 낫다.
 
     저쪽 flags=is_rare        → class_rule.can_upgrade   (레어로 올릴 수 있는 등급인가)
     저쪽 flags=is_influenced  → class_rule.can_influence
@@ -27,7 +25,6 @@ import sqlite3
 NORMAL, MAGIC, RARE, UNIQUE = "normal", "magic", "rare", "unique"
 RARITIES = (NORMAL, MAGIC, RARE, UNIQUE)
 
-# 영향력 여섯. 내부 이름(클라이언트 태그)으로만 쓴다 — 한글은 화면에서 붙인다
 INFLUENCES = ("shaper", "elder", "crusader", "basilisk", "eyrie", "adjudicator")
 # 엘드리치 두 갈래. 28·29 를 poedb 로 갈라 둔 그것이다 (개발기록 AZ장)
 ELDRITCH = ("exarch", "eater")
@@ -53,7 +50,6 @@ class Rules(object):
             self.cls[r[0]] = {"veiled": r[1], "influence": r[2], "corrupt": r[3],
                               "fracture": r[4], "aspect": r[5], "upgrade": r[6],
                               "prefix": r[7], "suffix": r[8]}
-        # 🔴 **재조합이 되는 등급 스물여섯** (CS장) — 클라이언트 `RecombinableClasses` 다.
         #    표가 없는 옛 DB 에서도 돌아야 하니 없으면 **빈 집합**으로 두고,
         #    `can_recomb` 이 그때 「자료가 없다」로 정직하게 막는다 (다 되는 척하지 않는다).
         self.recomb = set()
@@ -112,7 +108,6 @@ class Item(object):
         # 장인의 작업대로 붙인 것. **아이템 하나에 하나뿐**이다
         self.crafted = []
         # 🔴 **각인** (CX장) — 야수 제작으로 떠 둔 **그 순간의 아이템 한 벌**.
-        #    「원본을 대상으로 각인된 아이템을 복구합니다」 (클라이언트 문구)
         self.imprint = None
 
     # ── 세기 ───────────────────────────────────────────────────────────
@@ -160,7 +155,7 @@ class Item(object):
         return not any(f and f in have for f in (mod.get("families") or "").split(","))
 
     def flag(self, name):
-        """등급이 가진 깃발 (클라이언트 값). 모르는 등급이면 **막지 않는다**."""
+        """등급이 가진 깃발 (게임 값). 모르는 등급이면 **막지 않는다**."""
         if not self.rules:
             return True
         c = self.rules.cls.get(self.cls_en)
@@ -176,7 +171,6 @@ class Item(object):
 
 # ── 제작 방법의 전제조건 ────────────────────────────────────────────────
 # 🔴 craftofexile `poec_cmethods.currency` 에서 **그대로 옮긴 것**이다 (지어내지 않았다).
-#    말은 저쪽 것, 판정은 우리 클라이언트 자료로 한다 (파일 첫머리 설명).
 #      rarity   그 희귀도여야 한다
 #      not_rarity  그 희귀도면 안 된다
 #      open     빈 자리가 있어야 한다 (any | prefix | suffix)
@@ -198,26 +192,22 @@ METHODS = {
     "blessed":    {"flags": ["rollable_implicits"]},
     "divine":     {"affixes": 1, "not_rarity": NORMAL},
     "woke":       {"ilvl": 68, "needs": ["woke"], "flags": ["influence", "upgrade"]},
-    # 🔴 **지배의 오브** (CX장) — 저쪽 말고 **클라이언트 설명 글**이 근거다
     #    (`Metadata/Items/Currency/CurrencyUpgradeInfluenceMod` · Action `upgrade_influence_mod`) —
     #      「영향을 받은 속성이 2개 이상 부여된 아이템에서 영향을 받은 속성을 1개 제거합니다.
     #        다른 1개의 속성은 업그레이드합니다.
     #        업그레이드하는 속성의 등급이 가장 높은 상태라면, 해당 속성은 고양된 속성으로 바뀝니다.
     #        고양된 속성을 업그레이드하는 경우 해당 수치는 무작위로 변경됩니다.
     #        **갑옷, 장화, 장갑, 투구에 사용할 수 있습니다.**」
-    #    ⚠ 저쪽(craftofexile)에는 **부위 제한도 「2개 이상」도 없다.** 클라이언트가 더 자세하다
     "maven":      {"ilvl": 68, "not_rarity": NORMAL, "inf_affixes": 2,
                    "classes": ("Body Armour", "Boots", "Gloves", "Helmet"),
                    "flags": ["influence", "upgrade"]},
     # 🔴 **각인** (CX장) — 야수 제작으로 **매직 아이템의 사본**을 뜬다 (크라칸 물렁이 ·
-    #    `bestiary_recipe` 의 「각인본 생성」). 되돌리는 쪽 문구는 클라이언트 그대로다
     #    (`CurrencyImprint` · Action `restore_imprint`) —
     #      「원본을 대상으로 각인된 아이템을 복구합니다. **분열된 아이템에는 적용할 수 없습니다.**」
     #    ⚠ 만드는 쪽의 「분열이면 안 된다」는 craftofexile 것이다 (`cannot: {fractured:true}`).
     #      두 근거를 갈라 적어 둔다
     "imprint":    {"rarity": MAGIC, "nots": ["fractured"]},
     "restimprint": {"need_imprint": True, "nots": ["fractured"]},
-    # 🔴 **분열의 오브 — 전제조건을 클라이언트 설명 글로 확정했다** (2026-08-09 · 사용자 제보).
     #    BC장부터 「저쪽 대로면 일반 아이템에도 걸린다 · 근거를 못 찾았다」로 남겨 둔 자리인데,
     #    사용자가 인게임 툴팁을 찍어 보내 줘서 갈렸다. **설명 글에 다 있었다** —
     #
@@ -231,11 +221,9 @@ METHODS = {
     #
     #    ⛔ **`eldritched` 는 뺐다** (2026-08-09 · 사용자 지적 —「엘드리치는 분열이랑 상관 없어」).
     #       근거가 둘이 같은 말을 한다 —
-    #         ㉠ 클라이언트 `Directions` 가 막는 것으로 적은 것은 **영향력·분열 둘뿐**이다
     #         ㉡ 게임을 하는 사람이 상관없다고 한다
     #       막고 있던 것은 **craftofexile 뿐**이었다 (`cannot: {eldritched:true}`).
     #       ⚠ 저쪽이 낡은 자리가 이번이 **셋째**다 — 재조합기(센티넬판 · CS장) ·
-    #         공명기 전제조건(연금술 시절 · DA장) · 이것. **저쪽과 갈리면 클라이언트가 이긴다.**
     "fracturing": {"rarity": RARE, "affixes": 4, "flags": ["upgrade"],
                    "nots": ["influenced", "fractured"]},
     "vaal":       {"flags": ["corrupt"]},
@@ -265,7 +253,6 @@ METHODS = {
     #    지금 리그(3.29)에 남아 있는 공명기는 **혼돈 공명기** 넷뿐이고, 그것은
     #    **카오스 오브에 대응**한다. 그래서 전제조건도 `chaos` 와 똑같이 둔다.
     #      인게임    일반 아이템에 쓰면 「**희귀 아이템이 아닙니다.**」 (사용자가 눌러 봤다)
-    #      클라이언트 「**희귀 아이템**을 재련해 무작위 신규 속성 부여」 ·
     #                「우클릭한 뒤, **희귀 아이템**을 좌클릭해 적용」 (`delve_currency_reroll`)
     #      poewiki   「Chaotic and Alchemical Resonators function similarly to
     #                 Chaos Orb and Orb of Alchemy respectively」 ·
@@ -291,7 +278,6 @@ CATALYST_SLOTS = ("ring", "amulet", "belt")
 QUALITY_MAX = 20
 # 영향력 엑잘 여섯 — 전제조건이 똑같아서 한 번에 만든다.
 #
-# 🔴 **근거는 클라이언트다** (2026-08-09 · 사용자 지적 「니가 궁금한거 화폐 툴팁에 있어」) —
 #      `CurrencyAddModToRareShaper` 「희귀 아이템에 쉐이퍼 영향력 및 신규 쉐이퍼 속성 추가」
 #      Directions 「… **영향을 받지 않은 고레벨 희귀 아이템**을 좌클릭해 적용할 수 있습니다.
 #                  희귀 아이템은 최대 6개의 무작위 속성을 가질 수 있습니다.」
@@ -550,7 +536,9 @@ def make_item(con, base_en, rules=None, ilvl=100, rarity=NORMAL, quality=0):
       들고 있다. 그래서 한글 등급 → 영문 등급을 `class_rule` 에서 되찾는다.
       **한글로 잇는 유일한 자리**라 여기 한 곳에 가둬 둔다 (바깥 로직은 영어만 본다).
     """
-    con.row_factory = sqlite3.Row
+    # 🔴 그 연결에 맞는 Row 를 쓴다 (EV장) — 잠긴 DB 는 sqlcipher3 다
+    import poe_db as _PDB
+    con.row_factory = _PDB._rowfac(con)
     b = con.execute("SELECT * FROM craft_base WHERE en=?", (base_en,)).fetchone()
     if b is None:
         return None
@@ -837,7 +825,6 @@ AFFIX_N = {
 
 # ══ 🔴 재조합기 (CP·CQ·CU장 · 2026-08-07~08) ═══════════════════════════
 # 규칙 출처가 셋이다 — **어디서 왔는지 꼭 갈라 적는다**
-#   클라이언트  `RecombinableClasses` 26개 (어느 등급이 되나) ·
 #               `Mods.IsEssenceOnlyModifier`·`InfluenceTypes` (전용 모드 갈래 둘 · CU장)
 #   poewiki     Mechanics 절 — 아래 표와 뽑는 차례 (**「예측 불가능」 쪽 규칙이다**)
 #   인게임 화면  「예측 불가능한 재조합은 항상 성공하지만 … 속성을 선택할 수는 없습니다」 ·
@@ -860,7 +847,7 @@ RECOMB_COUNT = {
 
 
 def recomb_classes(item):
-    """이 아이템의 등급이 **재조합이 되는가** — `Rules.recomb` (클라이언트 26개)."""
+    """이 아이템의 등급이 **재조합이 되는가** — `Rules.recomb` (게임 26개)."""
     r = getattr(item, "rules", None)
     return getattr(r, "recomb", None) if r is not None else None
 
@@ -948,7 +935,6 @@ def is_fractured(a, b, mod):
 # 🔴 **전용(exclusive) 모드** (CU장 · poewiki Recombinator → Exclusive Modifiers)
 #    재조합 결과에는 **딱 하나만** 남는다. 하나가 뽑히면 접두·접미 **양쪽 풀**의 나머지
 #    전용 모드가 다 빠진다 — 그래서 정해진 개수를 못 채우는 일까지 생긴다.
-#    갈래는 `craft_mod.exclusive` 가 들고 있다 (`poe1_data/build_exclusive.py`).
 #    ⚠ **위키가 스스로 「전부는 아니다」라고 적어 두었다.** 우리가 가리는 것은 일곱 갈래다 —
 #      장막 · 탐광 · 작업대 · 에센스 전용 · 야수 위상 · 브리치 ·
 #      🔴 **고양된(Elevated) 영향력** (`craft_mod.elevated` · 지배의 오브로만 붙는다).
@@ -1261,7 +1247,6 @@ IMPLEMENTED = frozenset(
      "catalyst",
      # 🔴 8단계 — **아이템 둘** (CO장) · 재조합기는 `recombine()` 이 따로 한다
      "woke",
-     # 🔴 9단계 — **지배의 오브 · 각인** (CX장 · 클라이언트 설명 글이 근거다)
      "maven", "imprint", "restimprint")
     + NO_VALUE_ROLL + INFLUENCES)
 
@@ -1515,12 +1500,10 @@ def apply(method, item, pool, rng, opt=None):
                     return True, ""
         return False, "no_veiled"
     elif method == "woke":
-        # 🔴🔴 **아이템 둘을 쓰는 첫 방법** (CO장 · 2026-08-07). 클라이언트 문구 그대로다
         #    (poedb `/kr/Awakeners_Orb` · 카카오 한국어판) —
         #      「아이템을 파괴하여 해당 아이템에 적용된 영향력을 아이템 종류가 동일한
         #        다른 아이템에 적용하십시오. 영향력을 적용받은 아이템은 **두 종류의
         #        영향력과 신규 속성 부여가 적용된 희귀 아이템으로 재련**됩니다.」
-        #    🔴🔴 **클라이언트 문구만으로는 모자랐다** (DW장 · 사용자 물음에서 드러났다).
         #       CO장에는 「옮기는 것은 영향력뿐이고 모드는 새로 굴린다」고 적어 두었는데,
         #       **틀렸다.** poewiki Mechanics 가 더 자세하다 —
         #         「One influenced mod … **from each item is guaranteed to merge** on the
@@ -1563,7 +1546,6 @@ def apply(method, item, pool, rng, opt=None):
         want = max(len(item.mods()), n_affixes(item, rng))
         fill_n((opt or {}).get("pool") or pool, item, rng, want)
     elif method == "maven":
-        # 🔴🔴 **지배의 오브** (CX장). 클라이언트 설명 글 그대로다 —
         #    「영향을 받은 속성이 2개 이상 … 1개 제거 … 다른 1개는 업그레이드 …
         #      등급이 가장 높은 상태라면 **고양된 속성으로** 바뀝니다」
         #    ⚠ 「2개 이상」과 「갑옷·장화·장갑·투구」는 `can()` 이 이미 봤다

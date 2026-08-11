@@ -93,6 +93,21 @@ def _raw_key():
     return hashlib.sha256(k.encode("utf-8")).hexdigest()
 
 
+def _rowfac(con):
+    """그 연결에 맞는 `Row` 를 준다 (EV장).
+
+    🔴 **`sqlite3.Row` 를 박아 두면 안 된다.** 잠긴 DB 는 `sqlcipher3` 연결이라
+       거기에 stdlib 의 `Row` 를 얹으면 읽는 순간 터진다 —
+
+           TypeError: Row() argument 1 must be sqlite3.Cursor,
+                      not sqlcipher3.dbapi2.Cursor
+
+       평문 DB 에서는 맞는 값이라 **검사가 못 잡았다.** 배포본에서만 터졌다.
+    """
+    if _sqlcipher is not None and type(con).__module__.startswith("sqlcipher3"):
+        return _sqlcipher.Row
+    return sqlite3.Row
+
 def is_locked(path=None):
     """그 DB 가 잠겨 있나 (평범한 SQLite 가 아닌가)."""
     p = path or DB_FILE
@@ -136,7 +151,6 @@ CREATE TABLE IF NOT EXISTS item (
     poedb_slug     TEXT,
     image          BLOB,
     sort           INTEGER NOT NULL DEFAULT 0,
-    -- 게임에서 삭제됐나 · 어느 판에서 삭제됐나. poe1_data/mark_gone.py 가 채운다.
     -- 이 두 열은 **사실 기록**이다. 화면에 띄우지 않는다.
     removed         INTEGER NOT NULL DEFAULT 0,
     removed_version TEXT NOT NULL DEFAULT ''
@@ -220,7 +234,6 @@ def suffix_family(name, n=2):
 
 
 # ── 태그로 묶기 ────────────────────────────────────────────────────────
-# 게임 클라이언트가 아이템마다 달아둔 태그다 (client_item.tags).
 # 이름 접미 규칙만으로는 「기타」가 너무 커진다 — 화폐 101종 중 54종이 기타였다.
 # ⚠ 에센스·갑충석은 **이름 규칙이 더 낫다**. 태그는 essence·scarab 하나로 뭉뚱그려져
 #   「에센스 105개」 한 덩어리가 되어 버린다. 그래서 일부러 뺐다.
@@ -287,7 +300,7 @@ def client_info(con):
             if r["ko"]:
                 by_ko.setdefault(r["ko"], v)
     except sqlite3.OperationalError:
-        pass                                  # 클라이언트 사전이 아직 없으면 그냥 건너뛴다
+        pass
     return by_slug, by_ko
 
 
@@ -296,17 +309,16 @@ def build(use_poedb=True, log=print):
     data = _static()
     fam_map = poedb_families(log) if use_poedb else {}
 
-    # 🔴 예전에는 DB 파일을 통째로 지웠다. 지금은 클라이언트 사전(client_item)과
     #    유니크 목록(unique_item)이 같은 파일에 있어서 그러면 안 된다.
     #    이 함수가 만드는 세 표만 비운다.
     #    ⚠ favorite 은 건드리지 않는다. 웹 거래소 id 는 그대로라 즐겨찾기가 계속 유효하다.
     con = sqlite3.connect(DB_FILE)
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     for t in ("item", "subcategory", "category"):
         con.execute("DROP TABLE IF EXISTS %s" % t)
     con.executescript(SCHEMA)
     by_slug, by_ko = client_info(con)
-    log("클라이언트 정보: 슬러그 %d · 이름 %d" % (len(by_slug), len(by_ko)))
+    log("게임 정보: 슬러그 %d · 이름 %d" % (len(by_slug), len(by_ko)))
 
     # 영문 계열 → 한글 계열 이름 (그 계열에서 가장 많이 나온 접미를 쓴다)
     eng_ko = {}
@@ -349,7 +361,6 @@ def build(use_poedb=True, log=print):
         cid = con.execute("SELECT id FROM category WHERE name=?", (cname,)).fetchone()[0]
 
         # 이 분류 안에서 계열을 정한다.
-        #   ① poedb 계열  ② 클라이언트 태그  ③ 이름 접미 2단어  ④ 접미 1단어  ⑤ 등급
         # 🔴 열쇠는 **품목 id** 다. 한글 이름으로 잡으면 안 된다 —
         #    「지도 (10등급)」이 일반·역병·기억 셋인데 이름이 똑같아서 뒤엣것이 앞을 덮는다.
         #    실제로 지도 55종이 「기억의 영향을 받음」 51 · 「지도」 3 으로 뭉개졌다.
@@ -481,7 +492,7 @@ def connect():
         con.row_factory = _sqlcipher.Row
         return con
     con = sqlite3.connect(DB_FILE)
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     return con
 
 
@@ -509,15 +520,13 @@ def subcategories(con, cid):
 
 
 def name_map(con):
-    """웹 거래소 id → 한글명. 웹 거래소 목록을 먼저 쓰고 **클라이언트 사전으로 메운다.**
+    """웹 거래소 id → 한글명. 웹 거래소 목록을 먼저 쓰고 **게임 사전으로 메운다.**
 
     웹 거래소 `/api/trade/data/static` 은 1,412종뿐이라 poe.ninja 가 주는 id 중
     일부(점술 카드 등)의 이름을 못 준다. 그때 `client_item` 의 슬러그로 찾는다.
         reflection-of-the-heart → 심장의 투영
     웹 거래소를 먼저 보는 이유 — 같은 슬러그라도 거래 품목명이 더 정확한 경우가 있다
-    (portal = 웹 거래소 「포탈 주문서」 vs 클라이언트 「포탈」).
 
-    `client_item` 표는 `poe1_data/build_db.py` 가 게임 클라이언트에서 만든다.
     """
     m = {}
     try:
@@ -525,7 +534,7 @@ def name_map(con):
                              "WHERE slug IS NOT NULL AND ko<>''"):
             m[r["slug"]] = r["ko"]
     except sqlite3.OperationalError:
-        pass                                  # 아직 클라이언트 사전을 안 만든 경우
+        pass
     for r in con.execute("SELECT id, name FROM item"):
         m[r["id"]] = r["name"]                # 웹 거래소가 이긴다
     return m
@@ -616,7 +625,7 @@ def has_bench(con):
 
 
 def bench_recipes(con, cls_ko=None, q=None):
-    """장인의 작업대 제조법. `poe1_data/build_bench.py` 가 만든 `bench_recipe` 를 읽는다.
+    """장인의 작업대 제조법. `bench_recipe` 를 읽는다.
 
     cls_ko — 아이템 등급(「갑옷」·「한손 검」). 그 등급에 쓸 수 있는 것만 남긴다.
     q      — 이름·효과·비용·적용에 걸리는 검색어
@@ -638,7 +647,7 @@ def bench_recipes(con, cls_ko=None, q=None):
         sql.append("AND (name_ko LIKE ? OR text_ko LIKE ? OR cost LIKE ? OR cat LIKE ?)")
         args += ["%" + q + "%"] * 4
     sql.append("ORDER BY cost_key, name_ko")
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     return [dict(r) for r in con.execute(" ".join(sql), args)]
 
 
@@ -658,7 +667,6 @@ def bench_classes(con):
 #
 # 🔴 셋 다 **가중치로 못 거른다.** 굴러가는 모드가 아니라 「이걸 쓰면 이게 붙는다」다.
 #    거르는 잣대가 갈래마다 다르다 — 에센스는 **부위**, 화석은 없음, 성유는 **갈래**.
-#    자료는 poe1_data/build_league_craft.py 가 만든다.
 
 def _like(q, cols):
     return "(" + " OR ".join("%s LIKE ?" % c for c in cols) + ")", ["%" + q + "%"] * len(cols)
@@ -676,7 +684,6 @@ def essence_slots(con, cls_ko):
     """등급(한손 검) → 쓸 수 있는 에센스 부위들(한손 무기·근접 무기·무기).
 
     🔴 **등급 이름과 부위 이름이 다르다.** 무기가 특히 그렇다.
-       표는 클라이언트 분류(`CraftingItemClassCategories`)로 만든다.
     """
     if not has_league(con) or not cls_ko:
         return []
@@ -700,7 +707,7 @@ def essence_mods(con, cls_ko=None, q=None):
         sql.append("AND " + w)
         args += a
     sql.append("ORDER BY lvl DESC, essence_ko, slot_ko")
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     return [dict(r) for r in con.execute(" ".join(sql), args)]
 
 
@@ -714,7 +721,7 @@ def fossils(con, q=None):
         sql.append("AND " + w)
         args += a
     sql.append("ORDER BY ko")
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     return [dict(r) for r in con.execute(" ".join(sql), args)]
 
 
@@ -726,7 +733,7 @@ def resonators(con):
     """
     if not _has_table(con, "resonator"):
         return []
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     return [dict(r) for r in con.execute(
         "SELECT * FROM resonator ORDER BY sockets")]
 
@@ -745,7 +752,7 @@ def catalysts(con, with_special=True):
         sql.append("AND kind='tag'")
     # 갈래 열 개를 앞에 둔다 — 흔히 쓰는 것들이고 환율표에도 있다
     sql.append("ORDER BY kind DESC, ko")
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     return [dict(r) for r in con.execute(" ".join(sql))]
 
 
@@ -773,7 +780,7 @@ def oil_recipes(con, kind=None, q=None):
         sql.append("AND " + w)
         args += a
     sql.append("ORDER BY tier_max DESC, result_ko")
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     return [dict(r) for r in con.execute(" ".join(sql), args)]
 
 
@@ -785,7 +792,6 @@ def oil_kinds(con):
 
 
 # ── 리그 제작 둘째 묶음 (야수 · 수확 · 미궁 · 강령술사) ─────────────────
-#   poe1_data/build_league_craft2.py 가 만든다. 넷 다 **거를 잣대가 없어 검색만** 쓴다.
 
 def has_league2(con):
     try:
@@ -804,7 +810,7 @@ def _simple(con, table, cols, order, q):
         sql.append("AND " + w)
         args += a
     sql.append("ORDER BY " + order)
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     return [dict(r) for r in con.execute(" ".join(sql), args)]
 
 
@@ -1084,12 +1090,10 @@ def has_implicit(con):
 # 모드마다 `no_tier_N_eldritch_implicit` 태그가 **하나씩** 붙어 있다 (N = 1~6 · 676줄씩).
 # 그 N 이 곧 티어다 — **1 이 제일 세다** (poedb 화면과 차례가 같다).
 #
-# 등급 낱말은 클라이언트가 여섯 개를 들고 있다 —
 #   `EldritchCurrencyTier1~6` = 하급 · 상급 · 우수한 · 특출난 · 정교한 · 완벽한
 # 그런데 **아이템은 넷뿐**이다 (하급·상급·우수한·특출난 섬뜩한 잉걸불/영액).
 # 남는 위 둘(정교한·완벽한)이 **갈등의 오브로만 닿는 자리**다.
 #
-# 🔴 어느 화폐가 어느 속성을 붙이나는 **클라이언트가 제 설명에 적어 두었다** —
 #   Lesser Eldritch Ember  「**하급** 작열의 총주교 고정 속성을 추가합니다」
 #   Lesser Eldritch Ichor  「**하급** 세계 포식자 고정 속성을 추가합니다」
 #   Orb of Conflict        「…강도를 예측 불가능하게 올리고, 나머지 하나는 낮춥니다」
@@ -1110,14 +1114,14 @@ def eldritch_tier(weights):
 
 
 def _name_ko(con, en):
-    """클라이언트 아이템 영문 이름 → 한글. 못 찾으면 영문 그대로 (지어내지 않는다)."""
+    """게임 아이템 영문 이름 → 한글. 못 찾으면 영문 그대로 (지어내지 않는다)."""
     r = con.execute("SELECT ko FROM client_item WHERE en=? AND ko<>'' LIMIT 1",
                     (en,)).fetchone()
     return (r[0] if r else en)
 
 
 def eldritch_currency(con, force, tier):
-    """(근원, 티어) → **무슨 화폐로 붙이나**. 한글 이름은 클라이언트에서 읽는다."""
+    """(근원, 티어) → **무슨 화폐로 붙이나**. 한글 이름은 게임에서 읽는다."""
     if not tier:
         return ""
     if tier not in ELDRITCH_GRADE:              # 정교한·완벽한 — 아이템이 없는 자리
@@ -1135,7 +1139,6 @@ def eldritch_implicits(con, tags, ilvl=100, q=None, force=None):
     거르는 법은 같다 — 기본형 태그로 등장 가중치를 고른다.
 
     🔴 **티어와 화폐를 같이 준다** (EJ장) — `no_tier_N_eldritch_implicit` 태그가
-       티어이고, 그 티어를 붙이는 화폐 이름을 클라이언트에서 읽어 붙인다.
        ⚠ 기본형에는 그 태그가 없으므로 **거르는 데는 안 쓴다** (다 굴러간다).
          인게임에서 실제로 무엇이 뜨나를 정하는 것이 **잉걸불·영액의 등급**이다
     """
@@ -1180,7 +1183,6 @@ def eldritch_implicits(con, tags, ilvl=100, q=None, force=None):
 # 제작 탭은 구획(기본·영향력 여섯·장막·작업대·탐광·에센스·야수)까지만 알려 주고 있었다.
 # 「그래서 무슨 오브를 쓰나」가 없어서, 줄을 눌렀을 때 그것을 적어 준다.
 #
-# ⚠ **아는 것만 적는다.** 화석은 어느 화석이 이 모드를 준다는 자료가 클라이언트에
 #   없다 (`DelveCraftingModifiers.AddedMods` 는 445줄 중 **3줄**뿐이다) — 그래서
 #   「화석 (공명기)」까지만 적는다. 지어내서 화석 이름을 고르지 않는다.
 CRAFT_CURRENCY_EN = {
@@ -1193,7 +1195,6 @@ CRAFT_CURRENCY_EN = {
 def mod_currency(con, src, mod_id):
     """(구획, 모드 id) → 「무엇으로 붙이나」 한 줄. 모르면 빈 글자.
 
-    ⚠ 한글 이름은 **클라이언트**(`client_item`)에서 읽는다. 여기 박아 두지 않는다.
     """
     if src in CRAFT_CURRENCY_EN:
         return _name_ko(con, CRAFT_CURRENCY_EN[src])
@@ -1242,7 +1243,6 @@ def vaal_implicits(con, tags, ilvl=100, domain="item", q=None):
     확률은 **그 도메인 안에서의 몫**이다 (암시는 접두/접미로 안 갈린다).
 
     🔴 **이것은 「붙었을 때 무엇이 나오나」의 몫이지 「바알의 오브를 쓰면 얼마」가
-       아니다.** 바알의 오브가 어떤 갈래로 갈리는지(그대로/레어/암시/…)는 클라이언트에
        표가 없다 — 지어내지 않기로 했다 (`build_vaal_implicits.py` 첫머리).
     """
     have = set(x for x in tags if x)
@@ -1420,7 +1420,7 @@ def elevated_mods(con, tags):
       `body_armour_shaper:0,default:0` 꼴이라 값은 0 이어도 **부위·영향력 태그는 남아 있다.**
     """
     have = {t for t in (tags or ()) if t}
-    con.row_factory = sqlite3.Row
+    con.row_factory = _rowfac(con)
     out = []
     for r in con.execute("SELECT * FROM craft_mod WHERE elevated=1"):
         d = {k: r[k] for k in r.keys()}
@@ -1511,7 +1511,6 @@ def craft_sources(con, tags, cls_ko, ilvl=100, domain="item", base_en=None):
     except Exception:
         out["essence"] = []
     # 🔴 **야수 도감** — 저쪽(craftofexile) 자료에서 가져온 유일한 구획이다 (개발기록 CI장).
-    #    클라이언트에는 「이 모드가 야수 것이다」도 「어느 기본형에 붙나」도 없다.
     #    `BestiaryFamilies.ModsKeys` 로 갈래는 갈리지만 적용 범위가 안 나온다 —
     #    그 자리를 저쪽 자료(`coe_section`)로 채운다. **화면에 출처를 적는다.**
     out["bestiary"] = _coe_rows(con, base_en, "bestiary")
@@ -1593,11 +1592,8 @@ def uniq_extra(con, en, base_en, cat):
 
 
 # ── 점술 카드 ──────────────────────────────────────────────────────────
-# 자료는 `poe1_data/build_cards.py` 가 만든다 (`card` 470줄).
-# 🔴 **이름·플레이버는 클라이언트, 보상과 드랍처는 poewiki 다** —
 #    화면이 그 사실을 적는다 (`coe_section` 과 같은 처리).
 #    ⚠ 드랍처는 반반이다 — **어디서 나오나**는 위키가 주고, 그 지역·몬스터의
-#      **한글 이름**은 클라이언트가 준다 (`drop_areas`·`drop_mons` · EH장).
 #      `drop_ko` 는 위키 산문을 손으로 옮긴 것이고 `drop_text` 가 그 영문이다.
 def cards(con, show_hidden=False):
     """카드 목록. 무거운 열(`reward_rich`)까지 다 준다 — 470장이라 가볍다.
@@ -1644,7 +1640,6 @@ def gems(con, show_hidden=False):
     (유니크와 같은 처리 · 창을 열 때 `gem_icon()` 으로 한 장만 가져온다).
 
     🔴 **개발용 줄 14개는 기본으로 빠진다** (`hidden`) — `[DNT]`·`[UNUSED]`·`WIP`.
-       클라이언트에는 남아 있지만 인게임에 안 나오는 것들이라 목록에 있으면
        「…」 같은 이름이 맨 앞에 뜬다 (실제로 떴다).
        유니크의 `uniq_hide_sql()` 과 같은 생각이다 — 사실은 표에 남기고 정책은 여기서.
 
@@ -1716,8 +1711,6 @@ def venue_map(con):
        거기서만 거래된다. 웹 거래소 목록에 이름이 남아 있어도 실제 거래는 그쪽으로 안 간다.
        그래서 예전 `both` 라는 이름을 `exchange` 로 바꿨다.
 
-    출처는 클라이언트의 `CurrencyExchange` 표 그 자체다 — 화폐 교환소 목록과 같다.
-    `poe1_data/build_venue.py` 가 만든다. 표가 없으면 빈 dict 를 준다.
     """
     if not has_venue(con):
         return {}

@@ -94,10 +94,8 @@ DIV_FALLBACK = 193.0        # 「디바인」 행이 없을 때만 쓰는 기본
 #    (웹 거래소 목록에 이름이 남아 있어도 실제 거래는 화폐 교환소로 간다)
 #
 # 🔴 용어 — 둘은 서로 다른 곳이다
-#   화폐 교환소   인게임. 파우스투스에게 골드 내고 주문을 건다 (클라이언트 표기 「화폐 교환」)
 #   웹 거래소     홈페이지. 검색해서 파는 사람에게 귓속말한다
 #                 ⚠ 웹 쪽에도 「아이템 대량 교환」이 따로 있다. 그래서 「교환」만으로는 안 갈린다
-# 근거는 클라이언트의 CurrencyExchange 표 그 자체다 (poe1_data/build_venue.py → trade_venue).
 VENUE_COL = ("venue", "거래처", 92, "w", None)
 
 # 열 폭은 **실제 글자 폭을 재서** 정했다 (맑은 고딕 10 · 머리글은 9 bold).
@@ -129,12 +127,10 @@ RATE_COLS = [
 
 
 # 유니크 탭 — poe_items.db 의 unique_item 표를 그대로 보여준다.
-# 이 표는 poe1_data/build_unique_db.py 가 게임 클라이언트 + PoB 에서 만든다.
 ALL = "전체"
 # 0.9·0.10 판 아이템은 리그가 생기기 전 것이라 붙일 이름이 없다. 콤보에서 한 덩어리로 묶는다
 PRE_LEAGUE = "리그 이전"
 # 제작 탭 — craftofexile·poedb 처럼 「이 기본형·이 아이템 레벨에 무엇이 굴러가나」
-# poe1_data/build_craft_mods.py 가 만든 craft_mod · craft_base 를 읽는다
 # 🔴 **표 하나가 쓸 수 있는 폭의 상한.** 한 표만 쓰는 제작법(작업대·리그 제작)의
 #    열 폭 합은 여기를 넘으면 안 된다 — 넘기면 메인창이 통째로 넓어진다 (AP장).
 #    예전 접두·접미 한 표(구분+티어+요구+이름+효과+가중치+확률)의 폭 합에서 온 값이다.
@@ -212,8 +208,6 @@ CRAFT_SRC = [
     ("bench",       "작업대",   False),
     ("delve",       "탐광",     False),
     ("essence",     "에센스",   False),
-    # 🔴 **자료 출처가 우리 클라이언트가 아닌 유일한 구획** (개발기록 CG~CI장).
-    #    클라이언트에는 「어느 기본형에 붙나」가 없어 저쪽(craftofexile) 것을 가져왔다.
     #    우리가 검산할 수 없는 값이라 **이름에 출처를 적어 둔다** (사용자 지시).
     ("bestiary",    "야수 도감  ⟨출처 craftofexile⟩", False),
 ]
@@ -232,7 +226,6 @@ CRAFT_W = 1407
 MAT_LAB_W = 460
 
 # 🔴 제작법 칩의 **아이콘** — craftofexile 처럼 그림을 같이 놓는다 (사용자 지시).
-# 그림은 **우리 DB 것**이다 (`item.image` · 클라이언트에서 뽑아 둔 48x48 PNG 1,324개).
 #   저쪽 이미지를 긁어 오지 않는다 — 우리가 이미 가진 자료로 된다.
 # ⚠ **아이콘이 있는 제작법에만** 붙인다. 열둘에 다 붙이면 줄이 216px 늘어
 #   815 → 1,031px 이 되고 그게 그대로 메인창을 끈다 (AP장). 여섯이면 991 안에 남는다.
@@ -273,7 +266,6 @@ def _domain_of(tags):
 
     ⚠ **개수로는 못 가린다.** `default` 태그가 붙은 모드가 어느 도메인에나 있어
       엉뚱한 도메인으로도 100줄쯤 나온다 (갑옷에 jewel 도메인을 물리면 118줄).
-      한글 등급 이름이 아니라 **태그**로 가린다 — 이름은 바뀔 수 있고 태그는 클라이언트 값이다.
     """
     if "abyss_jewel" in tags:
         return "abyss_jewel"
@@ -301,7 +293,6 @@ ELDRITCH = "세계 포식자 · 작열의 총주교"
 #    이름 차례와 그림 차례를 맞춘다.
 #    🔴 **그 둘의 상징 그림**을 쓴다 (DP장 · 사용자가 위키 자리를 짚어 줬다) —
 #      `ui_icon` 의 `eater`·`exarch` (poewiki 퀘스트 아이콘 · `build_ui_icons.py`).
-#      클라이언트에는 낱장이 없고 묶음 그림뿐이라 거기서는 못 잘랐다
 # 🔴 **칩 안에서 그림과 이름을 짝지어 놓는다** (DV장 · 사용자 지시) —
 #    「(상징) 세계 포식자 · (상징) 작열의 총주교」. 예전에는 상징 둘을 한 장으로 붙여
 #    앞에 몰아 놓았는데(「(상징)(상징) 세계 포식자 · 작열의 총주교」) **어느 상징이
@@ -311,7 +302,6 @@ ELDRITCH = "세계 포식자 · 작열의 총주교"
 CRAFT_PARTS = {ELDRITCH: (("eater", "세계 포식자"), ("exarch", "작열의 총주교"))}
 # 🔴 **타락 암시** — 바알의 오브가 붙이는 암시 (`vaal_implicit` · 280개).
 #    ⚠ 확률은 「붙었을 때 그것이 나올 몫」이다. **바알의 오브를 쓰면 얼마**가 아니다 —
-#      결과 갈래(그대로 / 레어로 / 암시 / 소켓)의 확률표가 클라이언트에 없다.
 VAAL = "타락 고정 속성"
 BENCH = "작업대"
 ESSENCE = "에센스"
@@ -327,7 +317,6 @@ BEAST = "야수"
 HARVEST = "수확"
 # 🔴 **아이템이 아닌 그림** (DO장 · 사용자 지시 — 「야수 버튼에도 이 이미지」).
 #    야수 도감의 새 두개골 표식은 **화폐가 아니라 UI 그림**이라 `item` 표에 없다.
-#    클라이언트 묶음 그림에서 잘라 `ui_icon` 표에 담아 뒀다 (`build_ui_icons.py`).
 CRAFT_ICON_UI = {BEAST: "beast"}
 LAB = "미궁"
 # ⛔ **강령술사(무덤 제작)는 화면에서 뺐다** (2026-08-07 · CK장 · 사용자 지시).
@@ -359,8 +348,6 @@ MAT_MODES = (FOSSIL, ESSENCE, INFEX)
 CRAFT_MODES = (AFFIX, FOSSIL, ESSENCE, INFEX, ELDRITCH, VAAL) + LEAGUE_MODES
 
 # 태그 칩 — craftofexile 의 그 칩이다. `craft_mod.tags`(ImplicitTagsKeys · AV장)로 거른다.
-# 🔴 **한글 이름은 손으로 적은 것이다.** 클라이언트 `Tags` 표에는 Id 만 있고 표시 이름이
-#    없다. `SLOT_KO`·`KIND` 와 같은 처리 — 근거가 클라이언트가 아니므로 한 곳에 모아 둔다.
 # ⚠ 칩을 여럿 켜면 **다 가진 모드만** 남는다(AND). 「화염+저항」처럼 좁혀 가라고 만든 것이라
 #   「화염 아니면 냉기」로는 안 걸린다. 그런 것은 검색어가 낫다.
 # 🔴 **저쪽만큼 스물셋으로 늘렸다** (CN장 · 2026-08-07). 예전에는 열넷을 손으로 골랐다.
@@ -387,14 +374,12 @@ TAGS_PER_ROW = 12
 TAG_OFF, TAG_ON, TAG_NOT = 0, 1, 2
 
 # 능력치 계열 — 「이 갑옷이 힘 베이스인가 민첩 베이스인가」.
-# `craft_base.tags` 의 `str_int_armour` 같은 태그에서 읽는다 (클라이언트 값이다).
 # ⚠ **방어구·방패에만 있다** (464종). 무기·장신구는 이런 태그가 없어 빈칸이 된다 —
 #   요구 능력치가 태그가 아니라 기본형마다 따로 적혀 있기 때문이다.
 ATTR_KO = [("str", "힘"), ("dex", "민첩"), ("int", "지능")]
 _ATTR_RX = re.compile(r"^((?:str|dex|int)(?:_(?:str|dex|int))*)_(?:armour|shield)$")
 
 # 영향력 — 엘더·쉐이퍼 … 가 붙은 기본형에만 굴러가는 모드가 따로 있다 (1,670개).
-# 🔴 **한글 이름은 지어낸 것이 아니다.** 클라이언트의 모드 이름이 「엘더의」·「대속자의」라
 #    거기서 그대로 가져왔다 (내부 태그는 eyrie·basilisk 처럼 한글명과 안 닮았다).
 # 모드는 `boots_elder:800,default:0` 처럼 **부위_영향력** 태그로 가려진다 —
 # 그 태그를 기본형 태그에 얹으면 굴러가는 것으로 바뀐다 (poe_db.influence_tags).
@@ -413,7 +398,6 @@ ATTR_ORDER = ["힘", "민첩", "지능", "힘·민첩", "힘·지능", "민첩·
 # 엘드리치 암시 — 근원(작열의 총주교 · 세계 포식자) · 요구 레벨 · 확률 · 효과
 # 폭 합은 FULL_W(802) 안이다
 # 🔴 **티어와 화폐를 같이 적는다** (EJ장 · 사용자 지시) — 「어느 화폐 써서 몇 티어인지」.
-#    티어는 `no_tier_N_eldritch_implicit` 태그이고, 화폐 이름은 클라이언트에서 읽는다.
 # 🔴 **표가 좌우 둘이 되면서 「근원」 열을 없앴다** (EK장 · 사용자 지시) —
 #    왼쪽이 작열의 총주교, 오른쪽이 세계 포식자라 **머리글이 그 말을 한다.**
 #    ⚠ 폭 합은 접두·접미 한 쪽(COE 300 + 나무 300 = 600)과 같은 자리에 든다 —
@@ -439,7 +423,6 @@ VAAL_COLS = [
 
 # ── 시뮬레이터 탭 (4단계) ──────────────────────────────────────────────
 # 🔴 **제작 방법의 한글 이름을 지어내지 않는다.** 여기 적는 것은 **영문 아이템 이름**뿐이고
-#    한글은 게임 클라이언트(`client_item.ko`)에서 읽어 온다. 로직(`poe_craft.py`)은
 #    영어 id 로만 도므로 이 표가 로직과 화면 사이의 유일한 다리다.
 SIM_ITEM_EN = {
     "transmute":    "Orb of Transmutation",
@@ -456,7 +439,6 @@ SIM_ITEM_EN = {
     "vaal":         "Vaal Orb",
     "fracturing":   "Fracturing Orb",
     "woke":         "Awakener's Orb",
-    # 🔴 클라이언트 이름은 **`Orb of Dominance`** 다 (「지배의 오브」 ·
     #    `Metadata/Items/Currency/CurrencyUpgradeInfluenceMod` · CX장).
     #    `Maven's Orb` 는 웹 거래소 쪽 이름이라 `client_item` 에서 못 찾았다 —
     #    그래서 여태 `SIM_ITEM_ID` 우회로 이름을 가져오고 있었다
@@ -465,12 +447,10 @@ SIM_ITEM_EN = {
     "imprint":      "Imprint",
     "veiled":       "Veiled Exalted Orb",
     "veiledchaos":  "Veiled Chaos Orb",
-    # 화석은 **공명기에 넣어** 쓴다. 버튼 이름은 클라이언트 이름의 **마지막 낱말**을 쓴다
     # (「초기형 혼돈 공명기」 → 「공명기」). 지어낸 말이 아니다
     # 🔴 **연금술이 아니라 혼돈이다** (DA장). 연금술 공명기는 3.20 부터 **무자비 전용**이라
     #    지금 리그에서는 안 나온다 — 우리 웹 거래소 `item` 표에도 혼돈 넷만 있다
     "fossil":       "Primitive Chaotic Resonator",
-    # 🔴 5단계에서 더한 것 (BJ장). 여기도 **영문 이름만** 적고 한글은 클라이언트에서 읽는다
     "essence":      "Deafening Essence of Woe",     # → 마지막 낱말 「에센스」
     # 🔴 **촉매(기폭제)** — 퀄리티를 올린다. 어느 기폭제냐는 재료 콤보에서 고른다
     "catalyst":     "Turbulent Catalyst",           # → 마지막 낱말 「기폭제」
@@ -481,19 +461,16 @@ SIM_ITEM_EN = {
     "eyrie":        "Redeemer's Exalted Orb",
     "adjudicator":  "Warlord's Exalted Orb",
 }
-# ⚠ 클라이언트 `BaseItemTypes` 에 한국어가 안 붙은 것이 하나 있다 (지배의 오브).
 #   그때는 웹 거래소 표(`item`)에서 받는다 — 둘 다 공식 표기다
 SIM_ITEM_ID = {}
 # 🔴 아이템이 아니라 **장치·동작**이라 어느 표에도 이름이 없는 둘. 게임 화면의 말을 쓴다
 #    (작업대 = 장인의 작업대 · 개봉 = 가려진 모드를 여는 그 동작)
 # 🔴 「재조합」은 **화폐가 아니라 기지(Kingsmarch)의 제작대**라 `client_item` 에 없다.
 #    이름은 사용자가 찍어 준 인게임 화면에서 옮겨 적은 것이다 (CP·CQ장).
-# 🔴 「각인 복구」도 아이템이 아니라 **동작**이다 — 클라이언트 설명 글의 낱말을 그대로 썼다
 #    (「원본을 대상으로 각인된 아이템을 **복구**합니다」 · `restore_imprint` · CX장)
 SIM_KO_FIXED = {"bench": "작업대", "unveil": "개봉", "recomb": "재조합",
                 "restimprint": "각인 복구",
                 # 🔴 수확 「〈태그〉 재련」 (DY장) — 화폐 아이템이 아니라 제작대라
-                #    클라이언트 이름이 없다. `bench`·`recomb` 와 같은 처리다
                 "harvest": "수확"}
 # 🔴 `poe_craft.can()` 이 모르는, **화면이 창을 여는** 방법 (CS장).
 #    `can()` 은 아이템 하나만 보는 자라 아이템 둘짜리를 물어볼 수가 없다 —
@@ -510,7 +487,6 @@ SIM_SHORT = dict(INFLUENCES)
 # 격자 버튼 — 줄마다 머리말 + 방법들. 줄을 셋으로 나눈 것도 폭 때문이다
 
 # ── 제작 순서 탭 (7단계 · craftofexile Simulator) ──────────────────────
-# 🔴 저쪽 화면과 **같은 낱말**을 쓴다. 한글은 게임·클라이언트 말로 옮긴다.
 #      Simulation sequence configuration → 순서 짜기
 #      Results per step                 → 단계별 결과
 #      Costs per success                → 하나 얻는 데 쓰는 재료 (개수만 · DD장)
@@ -651,14 +627,11 @@ SIM_WHY = {
     "other_class_differs": "아이템 종류가 같아야 합니다",
     "other_not_influenced": "제물에 영향력이 없습니다",
     "same_influence": "두 아이템의 영향력이 같습니다",
-    # 재조합기 (CQ·CS장) — 등급 목록은 클라이언트 `RecombinableClasses` 26개다
     "class_not_recombinable": "이 부위는 재조합이 안 됩니다"
                               " (정해진 스물여섯 등급만 됩니다)",
-    "no_recomb_class_data": "재조합 가능 등급 표가 없습니다 —"
-                            " poe1_data/build_recomb_classes.py 로 만드십시오",
+    "no_recomb_class_data": "재조합 자료가 없습니다 — poe_items.db 를 옆에 두십시오",
     "class_differs": "두 아이템의 부위가 같아야 합니다",
     "no_mods_at_all": "두 아이템 다 붙어 있는 모드가 없습니다",
-    # 9단계 — 지배의 오브 · 각인 (CX장 · 클라이언트 설명 글이 근거다)
     "class_not_allowed": "갑옷·장화·장갑·투구에만 쓸 수 있습니다",
     "need_inf_affixes_2": "영향을 받은 속성이 2개 이상 부여된 아이템에만 씁니다",
     "no_imprint": "먼저 「각인」으로 사본을 떠 두십시오",
@@ -1544,7 +1517,6 @@ class App(tk.Tk):
 
         # ── 5줄: 기본형이 원래 갖고 있는 것 — **수치**와 **암시** ──
         # 수치  방어도·회피·보호막·수호·막기 · 물리 피해·치명타·공속·사거리 + 퀄리티 20%
-        #       자료는 `craft_base.stat_ko`·`stat_q20` (poe1_data/build_base_stats.py · BS장)
         # 암시  🔴 **기본형이 원래 갖고 있는 것**이라 접두·접미와 함께 봐야 뜻이 있다.
         #       자료는 AZ장에서 뽑아 뒀는데(`craft_base.implicit_ko` 588종) 화면이 없었다.
         #
@@ -1574,7 +1546,6 @@ class App(tk.Tk):
         # ⚠ 이름표는 **둘째 줄의 맨 앞엣것**을 적는다. 찍어 보니 「요구」로 바꿨더니 뒤에
         #   붙은 고정 속성이 요구 사항의 일부로 읽혔다. 요구 사항 글은 **제 이름을 달고
         #   있어**(「요구 사항 …」) 이름표가 없어도 갈리지만, 고정 속성은 안 그렇다
-        # 🔴 「암시」가 아니라 **「고정 속성」**이다 (DT장) — 클라이언트 공식 낱말이고
         #   (`ModDescriptionLineImplicit` = 「고정 속성 부여」) 거래소 그룹 이름도 「고정」이다.
         #   「암시」는 implicit 을 직역한 **우리가 지어낸 말**이었다 (사용자 지적)
         for t in ("수치", "고정"):
@@ -1945,7 +1916,7 @@ class App(tk.Tk):
             if not PDB.has_craft(con):
                 con.close()
                 self.cr_count.config(
-                    text="craft_mod 표가 없습니다 — poe1_data/build_craft_mods.py 로 만드십시오")
+                    text="제작 자료가 없습니다 — poe_items.db 를 옆에 두십시오")
                 return
             cls = [r[0] for r in con.execute(
                 "SELECT cls_ko FROM craft_base WHERE cls_ko<>'' GROUP BY cls_ko"
@@ -2883,7 +2854,7 @@ class App(tk.Tk):
             if not PDB.has_implicit(con):
                 con.close()
                 self.cr_count.config(
-                    text="implicit_mod 표가 없습니다 — poe1_data/build_implicits.py 로 만드십시오")
+                    text="고정 속성 자료가 없습니다 — poe_items.db 를 옆에 두십시오")
                 return
             rows = PDB.eldritch_implicits(con, tags, ilvl=ilvl,
                                           q=self.cr_q.get().strip() or None)
@@ -2948,8 +2919,7 @@ class App(tk.Tk):
             if not PDB.has_vaal_implicit(con):
                 con.close()
                 self.cr_count.config(
-                    text="vaal_implicit 표가 없습니다 —"
-                         " poe1_data/build_vaal_implicits.py 로 만드십시오")
+                    text="타락 고정 속성 자료가 없습니다 — poe_items.db 를 옆에 두십시오")
                 return
             rows = PDB.vaal_implicits(con, tags, ilvl=ilvl, domain=_domain_of(tags),
                                       q=self.cr_q.get().strip() or None)
@@ -3252,7 +3222,7 @@ class App(tk.Tk):
         self.sim_rules = None
         self.sim_n = 0                       # 몇 번 굴렸나
         self.sim_btn = {}                    # 방법 id → 버튼
-        self.sim_ko = {}                     # 방법 id → 한글 이름 (클라이언트에서 읽는다)
+        self.sim_ko = {}
         self.sim_ko_full = {}                # 방법 id → **온전한** 한글 이름 (시세를 찾을 때)
         # ⛔ **시세로 값을 세지 않는다** (DD장 · 사용자 지적) — 화폐의 카오스·디바인
         #    값은 리그 내내 움직이는 값이라, 제작 화면에 숫자로 박으면 곧 거짓이 된다.
@@ -3516,7 +3486,7 @@ class App(tk.Tk):
         return {"image": img, "compound": "left"} if img else {}
 
     def _sim_load_names(self):
-        """제작 방법의 **한글 이름을 클라이언트에서 읽는다.** 지어내지 않는다.
+        """제작 방법의 **한글 이름을 게임에서 읽는다.** 지어내지 않는다.
 
         ⚠ 못 찾으면 영문 이름을 그대로 쓴다 — 틀린 한글보다 낫다.
         """
@@ -3534,7 +3504,7 @@ class App(tk.Tk):
                 r = con.execute("SELECT ko FROM client_item WHERE en=? AND ko<>''",
                                 (en,)).fetchone()
                 ko = r[0] if r else None
-                if not ko and mid in SIM_ITEM_ID:     # 클라이언트에 한국어가 없는 것
+                if not ko and mid in SIM_ITEM_ID:
                     r = con.execute("SELECT name FROM item WHERE id=?",
                                     (SIM_ITEM_ID[mid],)).fetchone()
                     ko = r[0] if r else None
@@ -3586,8 +3556,8 @@ class App(tk.Tk):
             con = PDB.connect()
             if not PDB.has_craft(con):
                 con.close()
-                self.sm_note.config(text="craft_mod 표가 없습니다 —"
-                                         " poe1_data/build_craft_mods.py 로 만드십시오")
+                self.sm_note.config(
+                    text="제작 자료가 없습니다 — poe_items.db 를 옆에 두십시오")
                 return
             import poe_craft as C
             self.sim_rules = C.load_rules(con)
@@ -3635,7 +3605,7 @@ class App(tk.Tk):
         self.sim_new()
 
     def sim_fossil_load(self):
-        """화석 스물다섯과 **공명기 넷**을 읽어 둔다 (한글 이름은 다 클라이언트 것이다).
+        """화석 스물다섯과 **공명기 넷**을 읽어 둔다 (한글 이름은 다 게임 것이다).
 
         ⚠ 화면은 **공명기 창**이 그린다 (DA장) — 여기서는 자료만 들고 있는다.
         """
@@ -3740,7 +3710,7 @@ class App(tk.Tk):
             return
         rows = self._harvest_rows()
         if not rows:
-            self.note("수확 자료가 없습니다 (build_harvest_tags.py 를 돌리십시오)",
+            self.note("수확 자료가 없습니다 — poe_items.db 를 옆에 두십시오",
                       warn=True)
             return
         w = tk.Toplevel(self)
@@ -4339,7 +4309,6 @@ class App(tk.Tk):
                           warn=True)
             elif method == "vaal":
                 # 🔴 **타락 암시는 굴리지 않는다.** 바알의 오브가 어느 갈래로 갈리는지
-                #    (그대로 / 레어로 / 암시 / 소켓)의 확률표가 클라이언트에 없어서
                 #    지어내지 않기로 했다. 무엇이 붙을 수 있나는 제작 탭 「타락 암시」에서
                 #    본다 — 여기서 그렇다고 말해 주지 않으면 「아무 일도 안 났네」가 된다
                 self.note("%s — 굳혔습니다. 타락 고정 속성은 굴리지 않습니다"
@@ -5081,7 +5050,6 @@ class App(tk.Tk):
             lab.config(text="고른 것 — " + txt, foreground="#444")
 
     # 🔴 **`CRAFT_TAGS` 에 없는 태그의 한글 이름** (DA장). 지어낸 말이 아니라 그 기폭제의
-    #    **클라이언트 설명 글에서 그대로 따온 낱말**이다 —
     #      resource  「… 부여된 **생명력 및 마나** 속성을 향상합니다」
     #      좌측·우측  `kind='special'` 이라 태그가 아예 없다. 설명 글이 「**접두어**
     #                속성」·「**접미어** 속성」이라 그것을 적는다 (BP장의 좌=접두·우=접미)
@@ -5093,10 +5061,8 @@ class App(tk.Tk):
 
     # ── 기폭제 창 (지적 ⑥ — 무슨 효과인지 보여 준다) ──────────────────
     def _mat_catalyst_body(self, body, say):
-        """기폭제 열둘 + **클라이언트 설명 글** + 지금 퀄리티.
+        """기폭제 열둘 + **게임 설명 글** + 지금 퀄리티.
 
-        🔴 설명은 지어낸 것이 아니라 클라이언트 `CurrencyItems.Description` 한국어판이다
-           (`catalyst.desc_ko` · `poe1_data/build_matdesc.py`). 「어느 갈래를 키우나」는
            `catalyst.tags` 인데, 그 태그의 한글 이름은 제작 탭의 `CRAFT_TAGS` 것을 쓴다.
         """
         cols = [("a", "기폭제", 140, "w"), ("b", "키우는 갈래", 130, "w"),
@@ -5152,7 +5118,6 @@ class App(tk.Tk):
     def _mat_fossil_body(self, body, say):
         """**공명기를 고르고 → 화석을 담고 → [적용]**.
 
-        🔴 공명기 넷은 클라이언트 것이다 (`resonator` · `build_matdesc.py`) —
            초기형(1) · 강화형(2) · 강력(3) · 최종형(4) **혼돈 공명기**.
            연금술 공명기는 3.20 부터 **무자비 전용**이라 목록에 없다.
         ⚠ 소켓 수를 줄이면 **넘치는 화석은 뒤에서부터 뺀다** — 안 그러면 「소켓 하나짜리에
@@ -5169,7 +5134,6 @@ class App(tk.Tk):
                             value=r["meta"], variable=self.sm_reso_v,
                             command=lambda rr=r: self._mat_reso_pick(rr)).pack(side="left",
                                                                               padx=(0, 10))
-        # 클라이언트 설명 + **우리가 저쪽과 갈린 자리**를 밝혀 적는다 (DA장)
         ttk.Label(body, font=(FONT, 9), foreground="#666", justify="left",
                   text=("인게임 설명 — 「%s」 · 「%s」"
                         % ((getattr(self, "sm_reso_all", [{}])[0] or {}).get("desc_ko", ""),
@@ -5306,7 +5270,6 @@ class App(tk.Tk):
     def sim_woke(self):
         """🔴 **각성자의 오브** — 제물을 골라 영향력을 옮긴다.
 
-        규칙은 클라이언트 문구 그대로다 (`WOKE_DESC`) — 옮기는 것은 **영향력**이고
         모드는 **새로 굴린다**. 「파괴한 쪽의 영향력 모드가 남는다」는 그 문구에 없다.
 
         ⚠ 굴릴 풀은 **영향력 둘짜리**여야 한다. `Pool` 은 한 번 만들어 두고 쓰는
@@ -5509,7 +5472,6 @@ class App(tk.Tk):
         """🔴 **재조합** — 아이템 둘을 합쳐 새 아이템 하나 (인게임 「재조합」 창).
 
         규칙 출처가 셋이다 (`poe_craft.recombine` 머리말에 적어 뒀다) —
-        클라이언트(되는 등급 26개) · poewiki(개수표·뽑는 차례) · 인게임 화면(나머지).
         """
         import poe_craft as C
         it = self.sim_item
@@ -6158,7 +6120,7 @@ class App(tk.Tk):
             con = PDB.connect()
             if not PDB.has_craft(con):
                 con.close()
-                self.sq_note.config(text="craft_mod 표가 없습니다")
+                self.sq_note.config(text="제작 자료가 없습니다 — poe_items.db 를 옆에 두십시오")
                 return
             import poe_craft as C
             self.sq_rules = C.load_rules(con)
@@ -7679,7 +7641,7 @@ class App(tk.Tk):
         tv.delete(*tv.get_children())
         if not self.uniq_rows:
             self.uniq_count.config(
-                text="unique_item 표가 없습니다 — poe1_data/build_unique_db.py 로 만드십시오")
+                text="유니크 자료가 없습니다 — poe_items.db 를 옆에 두십시오")
             return
         kw = self.uniq_q.get().strip().lower()
         cat = self._combo_key(self.uniq_cat.get())
@@ -7798,7 +7760,6 @@ class App(tk.Tk):
         def sep():
             tk.Frame(win, bg=self.UI_LINE, height=1).pack(fill="x", padx=14, pady=6)
 
-        # 아이템 그림 — 클라이언트의 유니크 보관함 아트 (poe1_data/build_unique_icons.py)
         # 🔴 `PhotoImage` 는 **참조를 붙들지 않으면 사라진다.** 지역 변수로만 두면
         #    함수가 끝나는 순간 회수돼 빈 칸이 된다. 창에 매달아 둔다.
         # 그림과 곁들이(기본형 수치·플레이버 문구)를 **한 번에** 가져온다.
@@ -7837,7 +7798,6 @@ class App(tk.Tk):
         # 인게임에서 이름 바로 밑에 뜨는 줄이다 (물리 피해 · 방어도 · 막기 확률 …).
         # 🔴 **유니크의 최종 수치가 아니라 기본형의 수치다.** 유니크가 「방어도 100%
         #    증가」를 달고 있으면 실제로는 더 높다 — 그 증가분은 바로 아래 모드 칸에 있다.
-        #    그래서 머리말에 「기본형」이라고 못 박는다. 자료는 poe1_data/build_base_stats.py
         if extra["stats"]:
             sep()
             if len(extra["stats"]) > 1:
@@ -7873,7 +7833,6 @@ class App(tk.Tk):
         # ── 가능한 모드 목록 ───────────────────────────────────────────
         # 감시자의 눈처럼 **모드가 고정이 아니라 풀에서 뽑히는** 아이템이 있다.
         # 고정 모드처럼 죽 늘어놓으면 「이게 다 붙는다」로 읽히므로 칸을 나누고
-        # 「하나가 무작위로 붙는다」를 머리말에 적는다. 자료는 poe1_data/build_unique_pools.py.
         pool = [x for x in (r.get("pool_ko") or "").split("\n") if x.strip()]
         note = (r.get("pool_note") or "").strip()
         if pool:
@@ -7924,7 +7883,6 @@ class App(tk.Tk):
 
         # ── 플레이버 문구 ─────────────────────────────────────────────
         # 인게임도 맨 아래다. 시라서 **줄바꿈이 뜻이 있다** — 한 덩어리로 접지 않고
-        # 원래 줄 그대로 한 줄씩 적는다. 자료는 poe1_data/build_flavour.py
         if extra["flavour"]:
             sep()
             for x in extra["flavour"].split("\n"):
@@ -7991,7 +7949,6 @@ class App(tk.Tk):
     #      탭을 하나 더 만들면 자료는 같은데 볼 곳만 늘어난다
     #
     # 🔴 **보상만 poewiki 것이다** (build_cards.py 머리말). 이름·플레이버·드랍 지역은
-    #    다 클라이언트다. 정보 창이 그 사실을 적는다 — 우리 클라이언트가 아닌 자료는
     #    출처를 밝힌다 (`coe_section` 과 같은 처리 · CI장).
     def build_card_tab(self):
         bar = ttk.Frame(self.tab_card, padding=(4, 6, 4, 0))
@@ -8058,7 +8015,7 @@ class App(tk.Tk):
         tv.delete(*tv.get_children())
         if not self.card_rows:
             self.card_count.config(
-                text="card 표가 없습니다 — poe1_data/build_cards.py 로 만드십시오")
+                text="카드 자료가 없습니다 — poe_items.db 를 옆에 두십시오")
             return
         kw = self.card_q.get().strip().lower()
         st = self._combo_key(self.card_stack.get())
@@ -8168,8 +8125,6 @@ class App(tk.Tk):
                              font=(FONT, 10)).pack(side="left")
         else:
             line(r.get("reward_ko") or "-", self.UI_BASE, 10)
-        # ⚠ 우리 클라이언트가 아닌 자료는 **출처를 적는다** (CI장과 같은 처리).
-        #   보상은 클라이언트에 아예 없어서 위키에서 받아 온 것이다
         line("보상은 poewiki 자료입니다", self.UI_GREY, 8, pady=(3, 0))
 
         # ── 드랍처 ─────────────────────────────────────────────────────
@@ -8192,8 +8147,6 @@ class App(tk.Tk):
             if not (r.get("drop_areas") or r.get("drop_mons")
                     or r.get("drop_ko") or r.get("drop_text")):
                 line("특정 지역이 정해져 있지 않습니다", self.UI_GREY, 9)
-            # ⚠ 우리 클라이언트가 아닌 자료는 출처를 적는다 (보상 줄과 같은 처리).
-            #   **이름만** 클라이언트 것이고, 「어디서 나오나」는 위키가 준 자료다
             line("드랍처도 poewiki 자료입니다",
                  self.UI_GREY, 8, pady=(3, 0))
 
@@ -8330,7 +8283,7 @@ class App(tk.Tk):
         tv.delete(*tv.get_children())
         if not self.gem_rows:
             self.gem_count.config(
-                text="gem 표가 없습니다 — poe1_data/build_gems.py 로 만드십시오")
+                text="젬 자료가 없습니다 — poe_items.db 를 옆에 두십시오")
             return
         kw = self.gem_q.get().strip().lower()
         kind = self._combo_key(self.gem_kind.get())
@@ -8962,8 +8915,6 @@ class App(tk.Tk):
         """받아온 시세를 환율표에 통째로 앉힌다."""
 
         # 웹 거래소 id → 한글 이름.
-        # 웹 거래소 목록(1,412종) + 게임 클라이언트에서 뽑은 사전(5,024종)을 합쳐 쓴다.
-        # 클라이언트 사전이 있으면 점술 카드처럼 웹 거래소가 안 주던 이름도 채워진다.
         names = {}
         try:
             import poe_db as PDB
