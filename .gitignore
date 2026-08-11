@@ -1,0 +1,27 @@
+# ── 🔴 이것들은 절대 올리지 않는다 ──────────────────────────────
+_secret.py            # DB 열쇠
+poe_currency.json     # 내 보유량·환율
+
+# ── 만들어진 것 ────────────────────────────────────────────────
+poe_items.db
+poe_items.db-*
+poe_items.db.bak*
+poe_static.json
+poe_favorites.json
+*.exe
+*.exe.bak*
+_dist/
+_build/
+_pd/
+_pw/
+icons/
+
+# ── 부스러기 ───────────────────────────────────────────────────
+__pycache__/
+*.pyc
+_*.txt
+_*.log
+_*.pkl
+_translate_ko.js
+poe_items_api.json
+다음세션.md

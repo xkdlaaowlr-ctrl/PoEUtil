@@ -1,0 +1,8 @@
+# 파이썬 3.11 이상 (sqlite3.Connection.deserialize 를 쓰지는 않지만 3.13 에서 만들었다)
+#
+# tkinter 는 파이썬에 딸려 온다 (윈도우 공식 설치본 기준).
+#
+Pillow            # 아이콘 만들기(make_icon.py) · DB 빌더의 그림 처리
+sqlcipher3        # 배포본 DB 잠그기/열기.  ⚠ `sqlcipher3-binary` 는 없는 이름이다
+pywin32           # 트레이 아이콘 (없으면 트레이 없이 그대로 돈다)
+pyinstaller       # exe 만들기
